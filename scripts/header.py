@@ -46,7 +46,7 @@ THEMES = {
     "paper": dict(
         panel="#f2eee5", fg="#16150f", fg2="#57534a", fg3="#6f6a5c", fg4="#aaa395",
         line="#ddd6c7", grid="#16150f", grid_a=0.06, index="#5a35d6",
-        signal="#6a45f0", deep="#5a35d6", arc_a=0.8, halo_a=0.18, far_a=0.22, orb_glow=0.3,
+        signal="#6a45f0", deep="#5a35d6", arc_a=0.8, halo_a=0.18, far_a=0.32, orb_glow=0.3,
     ),
 }
 
@@ -56,9 +56,12 @@ PAD = 24
 X0, X1 = PX + PAD, PX + PW - PAD
 
 # The orbit in each layout: three points the arc passes through (it starts and ends outside the
-# panel), the far arc's offset (0 for none), the orb's radius, the line width and seconds per pass.
-ORBIT_W = ((512, 300), (640, 150), (836, 70), -26, 4.2, 1.3, 46)
-ORBIT_N = ((40, 330), (470, 236), (860, 246), 0, 8, 2.6, 34)
+# panel), the far arc's offset (0 for none), the orb's radius, the line width, seconds per pass and
+# where along the arc the orb rests when motion is reduced.
+ORBIT_W = ((512, 300), (640, 150), (836, 70), -26, 4.2, 1.3, 46, 0.46)
+# On phones the dome rises from the bottom edge, passes ~19 units under the end of the job title
+# (baseline y=204, ink ends near x=585) and leaves through the right edge at about y=171.
+ORBIT_N = ((-20, 300), (560, 228), (860, 160), 0, 8, 2.6, 34, 0.78)
 
 
 # ---------------------------------------------------------------- type as paths
@@ -193,7 +196,7 @@ def arc_d(p1, p3, r, sweep):
     return f"M{_n(p1[0])} {_n(p1[1])}A{_n(r)} {_n(r)} 0 0 {sweep} {_n(p3[0])} {_n(p3[1])}"
 
 
-def orbit(t: dict, key: str, start, mid, end, far_off: float, orb_r: float, width: float, dur: float):
+def orbit(t: dict, key: str, start, mid, end, far_off: float, orb_r: float, width: float, dur: float, rest: float):
     """The Signal orbit: a thin glowing arc through three points, a fainter arc beside it, and an
     orb drifting slowly along the main one. The path runs past the panel at both ends, so the orb
     enters and leaves out of sight (the panel clips it) and the loop never visibly jumps."""
@@ -210,13 +213,14 @@ def orbit(t: dict, key: str, start, mid, end, far_off: float, orb_r: float, widt
         a1 += 2 * math.pi
     if sweep == 0 and a1 > a0:
         a1 -= 2 * math.pi
-    fa, fb = a0 + (a1 - a0) * 0.22, a0 + (a1 - a0) * 0.86
+    # it starts above the footer hairline, so it never crowds "EVENTUALLY: DRONE SWARMS"
+    fa, fb = a0 + (a1 - a0) * 0.32, a0 + (a1 - a0) * 0.82
     fp1 = (cx + rf * math.cos(fa), cy + rf * math.sin(fa))
     fp2 = (cx + rf * math.cos(fb), cy + rf * math.sin(fb))
     far = ""
     if far_off:  # 0 leaves the far arc out
         far = (f'<path class="far" d="{arc_d(fp1, fp2, rf, sweep)}" fill="none" stroke="{t["signal"]}" stroke-opacity="{t["far_a"]}" '
-               f'stroke-width="{_n(width * 0.7)}" stroke-dasharray="{_n(width * 1.5)} {_n(width * 5)}"/>')
+               f'stroke-width="{_n(width * 0.7)}" stroke-dasharray="{_n(width * 3)} {_n(width * 4.5)}"/>')
     g = f"orbit-{key}"
     return (
         f'<linearGradient id="{g}" gradientUnits="userSpaceOnUse" x1="{_n(start[0])}" y1="{_n(start[1])}" x2="{_n(end[0])}" y2="{_n(end[1])}">'
@@ -229,7 +233,7 @@ def orbit(t: dict, key: str, start, mid, end, far_off: float, orb_r: float, widt
         f'<path d="{d}" pathLength="1" fill="none" stroke="url(#{g})" stroke-width="{_n(width)}" stroke-linecap="round"/>'
         f'</g>'
         f'{far}'
-        f'<g class="orb" style="offset-path:path(\'{d}\');animation-duration:{dur}s;animation-delay:-{_n(dur * 0.3)}s">'
+        f'<g class="orb" style="offset-path:path(\'{d}\');offset-distance:{_n(rest * 100)}%;animation-duration:{dur}s;animation-delay:-{_n(dur * 0.3)}s">'
         f'<circle r="{_n(orb_r * 2.4)}" fill="{t["signal"]}" opacity="{t["orb_glow"]}" filter="url(#soft)"/>'
         f'<circle r="{_n(orb_r)}" fill="url(#orbfill)"/>'
         f'</g>'
@@ -311,7 +315,8 @@ def build(theme: str, fonts: Path) -> str:
     foot = 224
 
     wide = []
-    wide.append(f'<g class="boot b2" clip-path="url(#panel)">{orbit(t, "w", *ORBIT_W)}</g>')
+    # the clip sits on a still outer group, so the boot slide never shows the orbit below the panel
+    wide.append(f'<g clip-path="url(#panel)"><g class="boot b2">{orbit(t, "w", *ORBIT_W)}</g></g>')
     wide.append(f'<g class="boot b0">{label(mono, t, "00", HANDLE, X0, 41.5, 11, t["fg3"], col=COL)}'
                 f'{wordmark(brand, t, X1, 44, 20, anchor="end")[0]}</g>')
     wide.append(hairline(PX, PX + PW, bar, t["line"]))
@@ -328,7 +333,7 @@ def build(theme: str, fonts: Path) -> str:
     nlabel = 23
     NCOL = 58
     narrow = []
-    narrow.append(f'<g class="boot b3" clip-path="url(#panel)">{orbit(t, "n", *ORBIT_N)}</g>')
+    narrow.append(f'<g clip-path="url(#panel)"><g class="boot b3">{orbit(t, "n", *ORBIT_N)}</g></g>')
     narrow.append(f'<g class="boot b0">{label(mono, t, "00", HANDLE, X0 + 2, 54, nlabel, t["fg3"], tracking=0.14, col=NCOL)}'
                   f'{wordmark(brand, t, X1, 59, 38, anchor="end")[0]}</g>')
     narrow.append(hairline(PX, PX + PW, 76, t["line"]))
@@ -348,7 +353,7 @@ def build(theme: str, fonts: Path) -> str:
 .d2{animation-delay:.6s}
 .trail path{stroke-dasharray:1 1;animation:trail 2.6s cubic-bezier(.16,1,.3,1) .5s both}
 .far{animation:fade 2.4s ease-out 1.2s both}
-.orb{offset-rotate:0deg;offset-distance:46%;animation:orb 1s linear infinite}
+.orb{offset-rotate:0deg;animation:orb 1s linear infinite}
 @keyframes boot{from{opacity:.2;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes draw{from{transform:scaleX(0)}to{transform:none}}
 @keyframes trail{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
