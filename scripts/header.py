@@ -26,25 +26,27 @@ ROOT = Path(__file__).resolve().parent.parent
 # ---------------------------------------------------------------- the copy (all from README.md)
 
 NAME = "Jordan Montée"
-ROLE = "GROWTH SALES ENGINEER, GITGUARDIAN"
+ROLE = "Growth Sales Engineer, GitGuardian"
 FIELDS = "AI ENGINEERING & AGENTS / QUANTITATIVE RESEARCH"
-APPROACH = "HANDS-ON, PRAGMATIC, PROBLEM-FOCUSED"
 NOW = "CURRENTLY POKING AT: MULTI-AGENT COORDINATION"
 NEXT = "EVENTUALLY: DRONE SWARMS"
 HANDLE = "ALIKELDEV"
+WORDMARK = ("al", "ı", "kel")  # "alikel" with a dotless i: the dot is drawn in the signal colour
 
 # ---------------------------------------------------------------- Signal tokens, per ground
 
+# Violet is the house signal. Night uses the luminous violet everywhere; paper uses #6a45f0 for
+# large marks (the orbit, the orb, the wordmark's dot) and the ink violet #5a35d6 for small text.
 THEMES = {
     "night": dict(
-        panel="#0b0a08", sunken="#070605", fg="#efeadf", fg2="#b9b3a6", fg3="#8d877b", fg4="#5f5a51",
-        line="#27241e", line2="#3a362d", grid="#efeadf", grid_a=0.05, index="#ff9a1f",
-        trace="#ff9a1f", glow="#ff9a1f", glow_a=0.55, beam_a=0.16, ch="#8d877b", readout="#b9b3a6",
+        panel="#0b0a08", fg="#efeadf", fg2="#b9b3a6", fg3="#8d877b", fg4="#5f5a51",
+        line="#27241e", grid="#efeadf", grid_a=0.05, index="#9b7bff",
+        signal="#9b7bff", deep="#7351f2", arc_a=0.85, halo_a=0.32, far_a=0.22, orb_glow=0.5,
     ),
     "paper": dict(
-        panel="#f2eee5", sunken="#e7e1d3", fg="#16150f", fg2="#57534a", fg3="#6f6a5c", fg4="#aaa395",
-        line="#ddd6c7", line2="#cbc2af", grid="#16150f", grid_a=0.06, index="#9a5200",
-        trace="#bd6500", glow="#e07f00", glow_a=0.35, beam_a=0.1, ch="#645f53", readout="#57534a",
+        panel="#f2eee5", fg="#16150f", fg2="#57534a", fg3="#6f6a5c", fg4="#aaa395",
+        line="#ddd6c7", grid="#16150f", grid_a=0.06, index="#5a35d6",
+        signal="#6a45f0", deep="#5a35d6", arc_a=0.8, halo_a=0.18, far_a=0.22, orb_glow=0.3,
     ),
 }
 
@@ -52,6 +54,11 @@ W, H = 830, 280
 PX, PY, PW, PH = 14, 14, 802, 252  # the panel
 PAD = 24
 X0, X1 = PX + PAD, PX + PW - PAD
+
+# The orbit in each layout: three points the arc passes through (it starts and ends outside the
+# panel), the far arc's offset (0 for none), the orb's radius, the line width and seconds per pass.
+ORBIT_W = ((512, 300), (640, 150), (836, 70), -26, 4.2, 1.3, 46)
+ORBIT_N = ((40, 330), (470, 236), (860, 246), 0, 8, 2.6, 34)
 
 
 # ---------------------------------------------------------------- type as paths
@@ -68,8 +75,18 @@ class Face:
         if variations:
             self.font.set_variations(variations)
         self.upem = face.upem
+        self.ascender = tt["OS/2"].sTypoAscender / face.upem
         self.key = key
         self.used: dict[int, str] = {}
+
+    def stem_center(self, ch: str) -> float:
+        """The horizontal centre of a single glyph's ink, in ems from its origin."""
+        buf = hb.Buffer()
+        buf.add_str(ch)
+        buf.guess_segment_properties()
+        hb.shape(self.font, buf)
+        ext = self.font.get_glyph_extents(buf.glyph_infos[0].codepoint)
+        return (ext.x_bearing + ext.width / 2) / self.upem
 
     def glyph(self, gid: int) -> str:
         """Returns the id of a glyph drawn at 100 units per em, baseline at y=0."""
@@ -147,7 +164,7 @@ def text(face: Face, s: str, x: float, y: float, size: float, fill: str, trackin
 
 
 def label(mono: Face, t: dict, index: str | None, s: str, x: float, y: float, size: float, fill: str, tracking=0.16, anchor="start", col: float | None = None):
-    """The Signal label: an amber index, a gap, then mono caps. `col` pins where the words start,
+    """The Signal label: a violet index, a gap, then mono caps. `col` pins where the words start,
     so stacked labels line up even when their sizes differ."""
     if index is None:
         return text(mono, s, x, y, size, fill, tracking, anchor)[0]
@@ -162,16 +179,88 @@ def label(mono: Face, t: dict, index: str | None, s: str, x: float, y: float, si
 # ---------------------------------------------------------------- instruments
 
 
-def trace_path(width: float, mid: float, amp: float, k_main: int, k_ripple: int, step=2.0) -> str:
-    """Two tiled copies of a wave whose components all repeat every `width`, so it loops seamlessly."""
-    pts = []
-    x = 0.0
-    while x <= width * 2 + 0.01:
-        env = 0.62 + 0.38 * math.sin(2 * math.pi * x / width)
-        y = mid + amp * env * math.sin(2 * math.pi * x * k_main / width) + amp * 0.25 * math.sin(2 * math.pi * x * k_ripple / width + 1.3)
-        pts.append(f"{'M' if x == 0 else 'L'}{_n(x)} {_n(y)}")
-        x += step
-    return "".join(pts)
+def circle_through(p1, p2, p3):
+    """The circle through three points, as (cx, cy, r)."""
+    (x1, y1), (x2, y2), (x3, y3) = p1, p2, p3
+    d = 2 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2))
+    ux = ((x1 * x1 + y1 * y1) * (y2 - y3) + (x2 * x2 + y2 * y2) * (y3 - y1) + (x3 * x3 + y3 * y3) * (y1 - y2)) / d
+    uy = ((x1 * x1 + y1 * y1) * (x3 - x2) + (x2 * x2 + y2 * y2) * (x1 - x3) + (x3 * x3 + y3 * y3) * (x2 - x1)) / d
+    return ux, uy, math.hypot(x1 - ux, y1 - uy)
+
+
+def arc_d(p1, p3, r, sweep):
+    """An SVG arc from p1 to p3 on a circle of radius r (the minor arc)."""
+    return f"M{_n(p1[0])} {_n(p1[1])}A{_n(r)} {_n(r)} 0 0 {sweep} {_n(p3[0])} {_n(p3[1])}"
+
+
+def orbit(t: dict, key: str, start, mid, end, far_off: float, orb_r: float, width: float, dur: float):
+    """The Signal orbit: a thin glowing arc through three points, a fainter arc beside it, and an
+    orb drifting slowly along the main one. The path runs past the panel at both ends, so the orb
+    enters and leaves out of sight (the panel clips it) and the loop never visibly jumps."""
+    cx, cy, r = circle_through(start, mid, end)
+    # which way round: the sign of the cross product of (start->mid) x (mid->end)
+    cross = (mid[0] - start[0]) * (end[1] - mid[1]) - (mid[1] - start[1]) * (end[0] - mid[0])
+    sweep = 1 if cross > 0 else 0
+    d = arc_d(start, end, r, sweep)
+    # the far arc: same centre, a little further out, and only its middle stretch
+    rf = r + far_off
+    a0 = math.atan2(start[1] - cy, start[0] - cx)
+    a1 = math.atan2(end[1] - cy, end[0] - cx)
+    if sweep == 1 and a1 < a0:
+        a1 += 2 * math.pi
+    if sweep == 0 and a1 > a0:
+        a1 -= 2 * math.pi
+    fa, fb = a0 + (a1 - a0) * 0.22, a0 + (a1 - a0) * 0.86
+    fp1 = (cx + rf * math.cos(fa), cy + rf * math.sin(fa))
+    fp2 = (cx + rf * math.cos(fb), cy + rf * math.sin(fb))
+    far = ""
+    if far_off:  # 0 leaves the far arc out
+        far = (f'<path class="far" d="{arc_d(fp1, fp2, rf, sweep)}" fill="none" stroke="{t["signal"]}" stroke-opacity="{t["far_a"]}" '
+               f'stroke-width="{_n(width * 0.7)}" stroke-dasharray="{_n(width * 1.5)} {_n(width * 5)}"/>')
+    g = f"orbit-{key}"
+    return (
+        f'<linearGradient id="{g}" gradientUnits="userSpaceOnUse" x1="{_n(start[0])}" y1="{_n(start[1])}" x2="{_n(end[0])}" y2="{_n(end[1])}">'
+        f'<stop offset=".08" stop-color="{t["signal"]}" stop-opacity="0"/>'
+        f'<stop offset=".4" stop-color="{t["signal"]}" stop-opacity="{t["arc_a"]}"/>'
+        f'<stop offset=".75" stop-color="{t["signal"]}" stop-opacity="{t["arc_a"] * 0.7:.2f}"/>'
+        f'<stop offset=".97" stop-color="{t["signal"]}" stop-opacity="0"/></linearGradient>'
+        f'<g class="trail">'
+        f'<path d="{d}" pathLength="1" fill="none" stroke="url(#{g})" stroke-opacity="{t["halo_a"] / t["arc_a"]:.2f}" stroke-width="{_n(width * 5)}" filter="url(#soft)"/>'
+        f'<path d="{d}" pathLength="1" fill="none" stroke="url(#{g})" stroke-width="{_n(width)}" stroke-linecap="round"/>'
+        f'</g>'
+        f'{far}'
+        f'<g class="orb" style="offset-path:path(\'{d}\');animation-duration:{dur}s;animation-delay:-{_n(dur * 0.3)}s">'
+        f'<circle r="{_n(orb_r * 2.4)}" fill="{t["signal"]}" opacity="{t["orb_glow"]}" filter="url(#soft)"/>'
+        f'<circle r="{_n(orb_r)}" fill="url(#orbfill)"/>'
+        f'</g>'
+    )
+
+
+def wordmark(face: "Face", t: dict, x: float, y: float, size: float, anchor="start"):
+    """Lowercase "alikel", the i's dot replaced by a violet orb, as the Signal Wordmark draws it:
+    a dot 0.26em wide whose top sits 0.02em above the font's ascender line, centred on the i."""
+    a, i, k = WORDMARK
+    inner_a, wa = face.run(a, size, -0.03)
+    inner_i, wi = face.run(i, size, -0.03)
+    inner_k, wk = face.run(k, size, -0.03)
+    track = -0.03 * size
+    total = wa + track + wi + track + wk
+    if anchor == "end":
+        x -= total
+    s = size / 100
+    xi = x + wa + track
+    xk = xi + wi + track
+    dot_x = xi + face.stem_center(i) * size
+    dot_y = y - (face.ascender + 0.02 - 0.13) * size
+    dot_r = 0.13 * size
+    return (
+        f'<g fill="{t["fg"]}">'
+        f'<g transform="translate({_n(x)} {_n(y)}) scale({s:.4f})">{inner_a}</g>'
+        f'<g transform="translate({_n(xi)} {_n(y)}) scale({s:.4f})">{inner_i}</g>'
+        f'<g transform="translate({_n(xk)} {_n(y)}) scale({s:.4f})">{inner_k}</g></g>'
+        f'<circle cx="{_n(dot_x)}" cy="{_n(dot_y)}" r="{_n(dot_r * 2.2)}" fill="{t["signal"]}" opacity="{t["orb_glow"] * 0.8:.2f}" filter="url(#soft)"/>'
+        f'<circle cx="{_n(dot_x)}" cy="{_n(dot_y)}" r="{_n(dot_r)}" fill="{t["signal"]}"/>'
+    ), total
 
 
 def marks(x, y, w, h, off, size, color):
@@ -209,52 +298,28 @@ def hairline(x1, x2, y, color, cls="draw"):
 
 def build(theme: str, fonts: Path) -> str:
     t = THEMES[theme]
-    archivo = Face("a", fonts / "@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2", {"wght": 640, "wdth": 125})
+    archivo_file = fonts / "@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2"
+    archivo = Face("a", archivo_file, {"wght": 640, "wdth": 125})
+    brand = Face("b", archivo_file, {"wght": 760, "wdth": 100})  # the wordmark, as the Signal Wordmark sets it
+    plain = Face("r", archivo_file, {"wght": 420, "wdth": 100})  # the job title, quiet on purpose
     mono = Face("m", fonts / "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2")
-    pixel = Face("p", fonts / "@fontsource/vt323/files/vt323-latin-400-normal.woff2")
 
     # ---- wide layout, for the README column (about 830 px)
     name_size = 56
-    _, name_w = archivo.run(NAME, name_size, -0.02)
-    scope_x = max(X0 + name_w + 44, 560)
-    scope_y, scope_h = 82, 122
-    scope_w = X1 - scope_x
     bar = 60
     COL = 34
     foot = 224
 
     wide = []
+    wide.append(f'<g class="boot b2" clip-path="url(#panel)">{orbit(t, "w", *ORBIT_W)}</g>')
     wide.append(f'<g class="boot b0">{label(mono, t, "00", HANDLE, X0, 41.5, 11, t["fg3"], col=COL)}'
-                f'{label(mono, t, None, APPROACH, X1, 41.5, 11, t["fg3"], anchor="end")}</g>')
+                f'{wordmark(brand, t, X1, 44, 20, anchor="end")[0]}</g>')
     wide.append(hairline(PX, PX + PW, bar, t["line"]))
     wide.append(f'<g class="boot b1">{text(archivo, NAME, X0 - 2, 140, name_size, t["fg"], -0.02)[0]}</g>')
-    wide.append(f'<g class="boot b2">{label(mono, t, "01", ROLE, X0, 174, 12, t["fg2"], col=COL)}</g>')
-    wide.append(f'<g class="boot b3">{label(mono, t, "02", FIELDS, X0, 197, 11, t["fg3"], col=COL)}</g>')
-
-    # the scope
-    k_main, k_ripple = 3, 11
-    trace = trace_path(scope_w, scope_y + scope_h / 2, scope_h * 0.21, k_main, k_ripple)
-    cols = "".join(f"M{_n(scope_x + scope_w * i / 8)} {scope_y}V{scope_y + scope_h}" for i in range(1, 8))
-    rows = "".join(f"M{scope_x} {_n(scope_y + scope_h * i / 4)}H{scope_x + scope_w}" for i in (1, 3))
-    wide.append(
-        f'<g class="boot b2">'
-        f'<clipPath id="scope"><rect x="{_n(scope_x)}" y="{scope_y}" width="{_n(scope_w)}" height="{scope_h}" rx="10"/></clipPath>'
-        f'<g clip-path="url(#scope)">'
-        f'<rect x="{_n(scope_x)}" y="{scope_y}" width="{_n(scope_w)}" height="{scope_h}" fill="{t["sunken"]}"/>'
-        f'<path d="{cols}{rows}" stroke="{t["line"]}" stroke-width="1" vector-effect="non-scaling-stroke"/>'
-        f'<path d="M{_n(scope_x)} {scope_y + scope_h / 2}H{_n(scope_x + scope_w)}" stroke="{t["line2"]}" stroke-width="1" vector-effect="non-scaling-stroke"/>'
-        f'<g transform="translate({_n(scope_x)} 0)"><g class="run run-w" filter="url(#bloom)">'
-        f'<path d="{trace}" fill="none" stroke="{t["trace"]}" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
-        f'</g></g>'
-        f'<g transform="translate({_n(scope_x)} 0)"><rect class="beam beam-w" x="-70" y="{scope_y}" width="70" height="{scope_h}" fill="url(#beam)"/></g>'
-        f'</g>'
-        f'<rect x="{_n(scope_x)}" y="{scope_y}" width="{_n(scope_w)}" height="{scope_h}" rx="10" fill="none" stroke="{t["line"]}" stroke-width="1" vector-effect="non-scaling-stroke"/>'
-        f'{label(mono, t, None, "CH", scope_x + 12, scope_y + 19, 8.5, t["ch"])}'
-        f'{text(pixel, "01", scope_x + 33, scope_y + 20, 17, t["readout"])[0]}'
-        f'</g>'
-    )
+    wide.append(f'<g class="boot b2">{text(plain, ROLE, X0 - 1, 175, 16, t["fg2"])[0]}</g>')
+    wide.append(f'<g class="boot b3">{label(mono, t, "01", FIELDS, X0, 201, 11, t["fg3"], col=COL)}</g>')
     wide.append(hairline(PX, PX + PW, foot, t["line"], "draw d2"))
-    wide.append(f'<g class="boot b4">{label(mono, t, "03", NOW, X0, 249, 11, t["fg3"], col=COL)}'
+    wide.append(f'<g class="boot b4">{label(mono, t, "02", NOW, X0, 249, 11, t["fg3"], col=COL)}'
                 f'{label(mono, t, None, NEXT, X1, 249, 11, t["fg3"], anchor="end")}</g>')
     wide.append(marks(PX, PY, PW, PH, 7, 9, t["fg4"]))
 
@@ -263,58 +328,45 @@ def build(theme: str, fonts: Path) -> str:
     nlabel = 23
     NCOL = 58
     narrow = []
-    narrow.append(f'<g class="boot b0">{label(mono, t, "00", HANDLE, X0 + 2, 52, nlabel, t["fg3"], tracking=0.14, col=NCOL)}</g>')
+    narrow.append(f'<g class="boot b3" clip-path="url(#panel)">{orbit(t, "n", *ORBIT_N)}</g>')
+    narrow.append(f'<g class="boot b0">{label(mono, t, "00", HANDLE, X0 + 2, 54, nlabel, t["fg3"], tracking=0.14, col=NCOL)}'
+                  f'{wordmark(brand, t, X1, 59, 38, anchor="end")[0]}</g>')
     narrow.append(hairline(PX, PX + PW, 76, t["line"]))
     nsize = 78
     _, nw = archivo.run(NAME, nsize, -0.02)
     nsize = min(nsize, nsize * (X1 - X0 - 8) / nw)
     narrow.append(f'<g class="boot b1">{text(archivo, NAME, X0, 152, nsize, t["fg"], -0.02)[0]}</g>')
-    rsize = 24
-    _, rw = mono.run(ROLE, rsize, 0.06)
-    rw += NCOL
-    rsize = min(rsize, rsize * (X1 - X0 - 8) / rw)
-    narrow.append(f'<g class="boot b2">{label(mono, t, "01", ROLE, X0 + 2, 202, rsize, t["fg2"], tracking=0.06, col=NCOL * rsize / nlabel)}</g>')
-    band_w = PW
-    ntrace = trace_path(band_w, 241, 8, 5, 19, step=3)
-    narrow.append(
-        f'<g class="boot b3" clip-path="url(#panel)" mask="url(#edges)">'
-        f'<g transform="translate({PX} 0)"><g class="run run-n" filter="url(#bloom)">'
-        f'<path d="{ntrace}" fill="none" stroke="{t["trace"]}" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
-        f'</g></g></g>'
-    )
+    narrow.append(f'<g class="boot b2">{text(plain, ROLE, X0 + 1, 204, 34, t["fg2"])[0]}</g>')
     narrow.append(marks(PX, PY, PW, PH, 10, 22, t["fg4"]))
 
-    css = f"""
-.n{{display:none}}
-@media (max-width:700px){{.w{{display:none}}.n{{display:inline}}}}
-.boot{{animation:boot .9s cubic-bezier(.16,1,.3,1) both}}
-.b0{{animation-delay:.1s}}.b1{{animation-delay:.28s}}.b2{{animation-delay:.46s}}.b3{{animation-delay:.58s}}.b4{{animation-delay:.74s}}
-.draw{{transform-box:fill-box;transform-origin:0 50%;animation:draw 1.4s cubic-bezier(.16,1,.3,1) .12s both}}
-.d2{{animation-delay:.6s}}
-.run-w{{animation:run-w 7s linear infinite}}
-.run-n{{animation:run-n 12s linear infinite}}
-.beam-w{{animation:beam-w 6s cubic-bezier(.65,0,.35,1) infinite}}
-@keyframes boot{{from{{opacity:.2;transform:translateY(8px)}}to{{opacity:1;transform:none}}}}
-@keyframes draw{{from{{transform:scaleX(0)}}to{{transform:none}}}}
-@keyframes run-w{{to{{transform:translateX(-{_n(scope_w)}px)}}}}
-@keyframes run-n{{to{{transform:translateX(-{band_w}px)}}}}
-@keyframes beam-w{{from{{transform:translateX(0)}}to{{transform:translateX({_n(scope_w + 70)}px)}}}}
-@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
+    css = """
+.n{display:none}
+@media (max-width:700px){.w{display:none}.n{display:inline}}
+.boot{animation:boot .9s cubic-bezier(.16,1,.3,1) both}
+.b0{animation-delay:.1s}.b1{animation-delay:.28s}.b2{animation-delay:.46s}.b3{animation-delay:.58s}.b4{animation-delay:.74s}
+.draw{transform-box:fill-box;transform-origin:0 50%;animation:draw 1.4s cubic-bezier(.16,1,.3,1) .12s both}
+.d2{animation-delay:.6s}
+.trail path{stroke-dasharray:1 1;animation:trail 2.6s cubic-bezier(.16,1,.3,1) .5s both}
+.far{animation:fade 2.4s ease-out 1.2s both}
+.orb{offset-rotate:0deg;offset-distance:46%;animation:orb 1s linear infinite}
+@keyframes boot{from{opacity:.2;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes draw{from{transform:scaleX(0)}to{transform:none}}
+@keyframes trail{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes orb{from{offset-distance:0%}to{offset-distance:100%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 """
 
     defs = (
         f"<style>{' '.join(css.split())}</style>"
-        f'<linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="{t["trace"]}" stop-opacity="0"/>'
-        f'<stop offset=".85" stop-color="{t["trace"]}" stop-opacity="{t["beam_a"] / 2}"/><stop offset="1" stop-color="{t["trace"]}" stop-opacity="{t["beam_a"]}"/></linearGradient>'
         f'<radialGradient id="fadeg" cx=".5" cy="0" r="1" gradientTransform="matrix(.9 0 0 1.2 .05 0)"><stop offset=".25" stop-color="#fff"/><stop offset=".95" stop-color="#fff" stop-opacity="0"/></radialGradient>'
         f'<mask id="fade" maskUnits="userSpaceOnUse" x="0" y="0" width="{W}" height="{H}"><rect x="{PX}" y="{PY}" width="{PW}" height="{PH}" fill="url(#fadeg)"/></mask>'
-        f'<linearGradient id="edgeg" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".12" stop-color="#fff"/><stop offset=".88" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
-        f'<mask id="edges" maskUnits="userSpaceOnUse" x="0" y="0" width="{W}" height="{H}"><rect x="{PX}" y="{PY}" width="{PW}" height="{PH}" fill="url(#edgeg)"/></mask>'
-        f'<filter id="bloom" x="-5%" y="-40%" width="110%" height="180%" color-interpolation-filters="sRGB">'
-        f'<feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="{t["glow"]}" flood-opacity="{t["glow_a"]}"/></filter>'
+        f'<radialGradient id="orbfill" cx=".38" cy=".35" r=".65"><stop offset="0" stop-color="#fff" stop-opacity=".95"/>'
+        f'<stop offset=".4" stop-color="{t["signal"]}"/><stop offset="1" stop-color="{t["deep"]}"/></radialGradient>'
+        f'<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>'
         f'<clipPath id="panel"><rect x="{PX}" y="{PY}" width="{PW}" height="{PH}" rx="14"/></clipPath>'
     )
-    glyphs = archivo.defs() + mono.defs() + pixel.defs()
+    glyphs = archivo.defs() + brand.defs() + plain.defs() + mono.defs()
 
     title = f"{NAME}. Growth Sales Engineer, GitGuardian."
     return (
