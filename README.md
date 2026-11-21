@@ -40,12 +40,12 @@ The agent operates in a continuous loop: it ingests real-time market data from t
 
 ## Projects
 
-- **[Signal](https://github.com/AliKelDev/ReactVite-Template-V2)**: my house style and React starter, with night and paper grounds, one amber signal, hairlines and mono labels.
-- **[LinkForge](https://linkforge-alikeldev.netlify.app)**: generates bulk LinkedIn and domain search links in seconds, for sales and research teams.
-- **[DeepChef](https://deep-chef.netlify.app)**: an AI cooking assistant you chat with for personalized recipes.
-- **[Max / DeepFit](https://deepfit-alikearn.com)**: the web client for Max, an AI coach that generates structured workouts and tracks you through them.
-- **[DeepTrade](https://alikel-deeptrade.netlify.app)**: the presentation site for Levkila Trade, the trading agent featured above.
 - **[DeepApply](https://deepapply.netlify.app)**: an AI job application assistant that drafts tailored cover letters, CVs and interview prep from your profile and a job posting.
+- **[Max / DeepFit](https://deepfit-alikearn.com)**: the web client for Max, an AI coach that generates structured workouts and tracks you through them.
+- **[DeepChef](https://deep-chef.netlify.app)**: an AI cooking assistant you chat with for personalized recipes.
+- **[LinkForge](https://linkforge-alikeldev.netlify.app)**: generates bulk LinkedIn and domain search links in seconds, for sales and research teams.
+- **[Signal](https://redesign--reactvite-template-alikeldev.netlify.app)**: my house style and React starter, with night and paper grounds, one amber signal, hairlines and mono labels.
+- **[DeepTrade](https://alikel-deeptrade.netlify.app)**: the presentation site for Levkila Trade, the trading agent featured above.
 
 ## Technical Skills
 

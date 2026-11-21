@@ -39,12 +39,12 @@ THEMES = {
     "night": dict(
         panel="#0b0a08", sunken="#070605", fg="#efeadf", fg2="#b9b3a6", fg3="#8d877b", fg4="#5f5a51",
         line="#27241e", line2="#3a362d", grid="#efeadf", grid_a=0.05, index="#ff9a1f",
-        trace="#ff9a1f", glow_a=0.32, beam_a=0.16,
+        trace="#ff9a1f", glow="#ff9a1f", glow_a=0.55, beam_a=0.16, ch="#8d877b", readout="#b9b3a6",
     ),
     "paper": dict(
         panel="#f2eee5", sunken="#e7e1d3", fg="#16150f", fg2="#57534a", fg3="#6f6a5c", fg4="#aaa395",
         line="#ddd6c7", line2="#cbc2af", grid="#16150f", grid_a=0.06, index="#9a5200",
-        trace="#e07f00", glow_a=0.16, beam_a=0.1,
+        trace="#bd6500", glow="#e07f00", glow_a=0.35, beam_a=0.1, ch="#645f53", readout="#57534a",
     ),
 }
 
@@ -243,15 +243,14 @@ def build(theme: str, fonts: Path) -> str:
         f'<rect x="{_n(scope_x)}" y="{scope_y}" width="{_n(scope_w)}" height="{scope_h}" fill="{t["sunken"]}"/>'
         f'<path d="{cols}{rows}" stroke="{t["line"]}" stroke-width="1" vector-effect="non-scaling-stroke"/>'
         f'<path d="M{_n(scope_x)} {scope_y + scope_h / 2}H{_n(scope_x + scope_w)}" stroke="{t["line2"]}" stroke-width="1" vector-effect="non-scaling-stroke"/>'
-        f'<g transform="translate({_n(scope_x)} 0)"><g class="run run-w">'
-        f'<path d="{trace}" fill="none" stroke="{t["trace"]}" stroke-opacity="{t["glow_a"]}" stroke-width="5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
+        f'<g transform="translate({_n(scope_x)} 0)"><g class="run run-w" filter="url(#bloom)">'
         f'<path d="{trace}" fill="none" stroke="{t["trace"]}" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
         f'</g></g>'
         f'<g transform="translate({_n(scope_x)} 0)"><rect class="beam beam-w" x="-70" y="{scope_y}" width="70" height="{scope_h}" fill="url(#beam)"/></g>'
         f'</g>'
         f'<rect x="{_n(scope_x)}" y="{scope_y}" width="{_n(scope_w)}" height="{scope_h}" rx="10" fill="none" stroke="{t["line"]}" stroke-width="1" vector-effect="non-scaling-stroke"/>'
-        f'{label(mono, t, None, "CH", scope_x + 12, scope_y + 19, 8.5, t["fg4"])}'
-        f'{text(pixel, "01", scope_x + 33, scope_y + 20, 17, t["fg3"])[0]}'
+        f'{label(mono, t, None, "CH", scope_x + 12, scope_y + 19, 8.5, t["ch"])}'
+        f'{text(pixel, "01", scope_x + 33, scope_y + 20, 17, t["readout"])[0]}'
         f'</g>'
     )
     wide.append(hairline(PX, PX + PW, foot, t["line"], "draw d2"))
@@ -279,8 +278,7 @@ def build(theme: str, fonts: Path) -> str:
     ntrace = trace_path(band_w, 241, 8, 5, 19, step=3)
     narrow.append(
         f'<g class="boot b3" clip-path="url(#panel)" mask="url(#edges)">'
-        f'<g transform="translate({PX} 0)"><g class="run run-n">'
-        f'<path d="{ntrace}" fill="none" stroke="{t["trace"]}" stroke-opacity="{t["glow_a"]}" stroke-width="5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
+        f'<g transform="translate({PX} 0)"><g class="run run-n" filter="url(#bloom)">'
         f'<path d="{ntrace}" fill="none" stroke="{t["trace"]}" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
         f'</g></g></g>'
     )
@@ -288,7 +286,7 @@ def build(theme: str, fonts: Path) -> str:
 
     css = f"""
 .n{{display:none}}
-@media (max-width:600px){{.w{{display:none}}.n{{display:inline}}}}
+@media (max-width:700px){{.w{{display:none}}.n{{display:inline}}}}
 .boot{{animation:boot .9s cubic-bezier(.16,1,.3,1) both}}
 .b0{{animation-delay:.1s}}.b1{{animation-delay:.28s}}.b2{{animation-delay:.46s}}.b3{{animation-delay:.58s}}.b4{{animation-delay:.74s}}
 .draw{{transform-box:fill-box;transform-origin:0 50%;animation:draw 1.4s cubic-bezier(.16,1,.3,1) .12s both}}
@@ -296,7 +294,7 @@ def build(theme: str, fonts: Path) -> str:
 .run-w{{animation:run-w 7s linear infinite}}
 .run-n{{animation:run-n 12s linear infinite}}
 .beam-w{{animation:beam-w 6s cubic-bezier(.65,0,.35,1) infinite}}
-@keyframes boot{{from{{opacity:0;transform:translateY(8px)}}to{{opacity:1;transform:none}}}}
+@keyframes boot{{from{{opacity:.2;transform:translateY(8px)}}to{{opacity:1;transform:none}}}}
 @keyframes draw{{from{{transform:scaleX(0)}}to{{transform:none}}}}
 @keyframes run-w{{to{{transform:translateX(-{_n(scope_w)}px)}}}}
 @keyframes run-n{{to{{transform:translateX(-{band_w}px)}}}}
@@ -312,6 +310,8 @@ def build(theme: str, fonts: Path) -> str:
         f'<mask id="fade" maskUnits="userSpaceOnUse" x="0" y="0" width="{W}" height="{H}"><rect x="{PX}" y="{PY}" width="{PW}" height="{PH}" fill="url(#fadeg)"/></mask>'
         f'<linearGradient id="edgeg" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".12" stop-color="#fff"/><stop offset=".88" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
         f'<mask id="edges" maskUnits="userSpaceOnUse" x="0" y="0" width="{W}" height="{H}"><rect x="{PX}" y="{PY}" width="{PW}" height="{PH}" fill="url(#edgeg)"/></mask>'
+        f'<filter id="bloom" x="-5%" y="-40%" width="110%" height="180%" color-interpolation-filters="sRGB">'
+        f'<feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="{t["glow"]}" flood-opacity="{t["glow_a"]}"/></filter>'
         f'<clipPath id="panel"><rect x="{PX}" y="{PY}" width="{PW}" height="{PH}" rx="14"/></clipPath>'
     )
     glyphs = archivo.defs() + mono.defs() + pixel.defs()
