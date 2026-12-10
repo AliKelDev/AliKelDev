@@ -43,7 +43,8 @@ The agent operates in a continuous loop: it ingests real-time market data from t
 - **[DeepApply](https://deepapply.netlify.app)**: an AI job application assistant that drafts tailored cover letters, CVs and interview prep from your profile and a job posting.
 - **[Max / DeepFit](https://deepfit-alikearn.com)**: the web client for Max, an AI coach that generates structured workouts and tracks you through them.
 - **[DeepChef](https://deep-chef.netlify.app)**: an AI cooking assistant you chat with for personalized recipes.
-- **[LinkForge](https://linkforge-alikeldev.netlify.app)**: generates bulk LinkedIn and domain search links in seconds, for sales and research teams.
+- **[LinkForge](https://linkforge-alikeldev.netlify.app)**: an open cabinet of company files from public records: who is hiring and where, what they do, the tools they run on. No login.
+- **[LMS Arena](https://lmsarena.net)**: a sourced comparison of 23 learning platforms (real costs, standards support, documented limits), built and run for the LearnHouse team.
 - **[Signal](https://github.com/AliKelDev/ReactVite-Template-V2)**: my house style and React starter, with night and paper grounds, one violet signal, hairlines and mono labels.
 - **[DeepTrade](https://alikel-deeptrade.netlify.app)**: the presentation site for Levkila Trade, the trading agent featured above.
 
