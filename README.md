@@ -28,25 +28,24 @@ Built the AI tooling and automation used by GitGuardian's Sales, CS, and Marketi
 - **The Findings:** Showed that while custom loss functions like the Conditional Sharpe Ratio (CoSR) can produce highly attractive backtests, they often suffer from "objective degeneracy" (e.g., lowering exposure to avoid all risk) and overfit to noisy data. Under strict conditions, transparent rules like volatility targeting offered more robust out-of-sample performance than the complex models.
 - **The Open Question:** The natural next step is closing the degeneracy loopholes: a deep learning allocator that penalizes excessive turnover and cash-hoarding enough to genuinely generalize out-of-sample during systemic market crashes. The framework is built; the models haven't earned it yet.
 
-## Featured Project: Levkila Trade (DeepTrade)
+## Featured Project: LMS Arena
 
-An autonomous trading agent framework built to test the viability of LLMs in financial decision-making.
+[lmsarena.net](https://lmsarena.net) is a sourced comparison of 23 learning platforms, built and run for the LearnHouse team.
 
-The agent operates in a continuous loop: it ingests real-time market data from the Binance Testnet, enriches it with technical indicators, and constructs a comprehensive prompt for an LLM. Governed by a rigid, rule-based constitution, the LLM returns a disciplined trading decision in JSON format, which the system then executes. The entire process is monitored via a real-time Dash control panel.
+Every figure on it links to the vendor's own page and the date it was checked: the yearly cost at your number of learners, the standards each platform really supports (SCORM, xAPI, cmi5, LTI), and the limits vendors document. Before launch, the research pass checked 808 claims and corrected 170 of them. "Find my LMS" turns a few answers into a shortlist priced for your size. The articles (what an LMS really costs, whether Moodle is really free, which platforms take a cut of your sales) compute their figures from the same data at build time, so the text can't drift from the tables. A weekly job re-checks the data and opens a pull request, and agents can read the whole dataset as JSON or through llms.txt.
 
-**Tech Stack:** Python, LLM, Prompt Engineering, Dash, Plotly, CCXT, Pandas
+**Tech Stack:** Astro, TypeScript, JSON data with schemas, Python QA scripts, Cloudflare Pages, IndexNow, llms.txt and JSON-LD
 
-[View on GitHub](https://github.com/AliKelDev/levkila-trade) | [View presentation site](https://alikel-deeptrade.netlify.app/)
+[Visit lmsarena.net](https://lmsarena.net) | [Read: What an LMS really costs](https://lmsarena.net/articles/what-an-lms-really-costs/)
 
 ## Projects
 
-- **[DeepApply](https://deepapply.netlify.app)**: an AI job application assistant that drafts tailored cover letters, CVs and interview prep from your profile and a job posting.
+- **[DeepApply](https://deepapply.fr)**: an AI job application assistant that drafts tailored cover letters, CVs and interview prep from your profile and a job posting.
 - **[Max / DeepFit](https://deepfit-alikearn.com)**: the web client for Max, an AI coach that generates structured workouts and tracks you through them.
 - **[DeepChef](https://deep-chef.netlify.app)**: an AI cooking assistant you chat with for personalized recipes.
 - **[LinkForge](https://linkforge-alikeldev.netlify.app)**: an open cabinet of company files from public records: who is hiring and where, what they do, the tools they run on. No login.
-- **[LMS Arena](https://lmsarena.net)**: a sourced comparison of 23 learning platforms (real costs, standards support, documented limits), built and run for the LearnHouse team.
 - **[Signal](https://github.com/AliKelDev/ReactVite-Template-V2)**: my house style and React starter, with night and paper grounds, one violet signal, hairlines and mono labels.
-- **[DeepTrade](https://alikel-deeptrade.netlify.app)**: the presentation site for Levkila Trade, the trading agent featured above.
+- **[Levkila Trade](https://github.com/AliKelDev/levkila-trade)**: an autonomous trading agent framework that tests LLMs on financial decisions: Binance Testnet data and indicators in, a rule-bound trading decision in JSON out, executed and watched on a live Dash panel.
 
 ## Technical Skills
 
