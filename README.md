@@ -28,15 +28,17 @@ Built the AI tooling and automation used by GitGuardian's Sales, CS, and Marketi
 - **The Findings:** Showed that while custom loss functions like the Conditional Sharpe Ratio (CoSR) can produce highly attractive backtests, they often suffer from "objective degeneracy" (e.g., lowering exposure to avoid all risk) and overfit to noisy data. Under strict conditions, transparent rules like volatility targeting offered more robust out-of-sample performance than the complex models.
 - **The Open Question:** The natural next step is closing the degeneracy loopholes: a deep learning allocator that penalizes excessive turnover and cash-hoarding enough to genuinely generalize out-of-sample during systemic market crashes. The framework is built; the models haven't earned it yet.
 
-## Featured Project: LMS Arena
+## Featured Project: LMS Arena (compare 23 LMS platforms)
 
-[lmsarena.net](https://lmsarena.net) is a sourced comparison of 23 learning platforms, built and run for the LearnHouse team.
+**[LMS Arena](https://lmsarena.net) helps you choose a learning management system (LMS).** It compares 23 platforms on what they really cost and what they really do, so you can find the right one for training your team, running a school or selling online courses. Free, no sign-up.
 
-Every figure on it links to the vendor's own page and the date it was checked: the yearly cost at your number of learners, the standards each platform really supports (SCORM, xAPI, cmi5, LTI), and the limits vendors document. Before launch, the research pass checked 808 claims and corrected 170 of them. "Find my LMS" turns a few answers into a shortlist priced for your size. The articles (what an LMS really costs, whether Moodle is really free, which platforms take a cut of your sales) compute their figures from the same data at build time, so the text can't drift from the tables. A weekly job re-checks the data and opens a pull request, and agents can read the whole dataset as JSON or through llms.txt.
+- **The real price for your size:** what each LMS costs per year for your number of learners, with per-user pricing, plan limits and the fees some platforms take on your course sales.
+- **Features side by side:** SCORM, xAPI, cmi5 and LTI support, learning paths, quizzes, certificates, live classes, communities, AI course authoring, mobile apps, SSO, white label and more.
+- **A shortlist in a minute:** "Find my LMS" turns a few answers about your learners and needs into the platforms that fit, with their prices.
+- **Every figure is sourced:** each one links to the vendor's own page and the date it was checked, next to the limits each vendor documents.
+- **Plain answers to common questions:** [What does an LMS really cost?](https://lmsarena.net/articles/what-an-lms-really-costs/) · [Is Moodle really free?](https://lmsarena.net/articles/is-moodle-really-free/) · [What does "supports SCORM" really mean?](https://lmsarena.net/articles/what-supports-scorm-really-means/) · [Which platforms take a cut of your sales?](https://lmsarena.net/articles/which-platforms-take-a-cut-of-your-sales/)
 
-**Tech Stack:** Astro, TypeScript, JSON data with schemas, Python QA scripts, Cloudflare Pages, IndexNow, llms.txt and JSON-LD
-
-[Visit lmsarena.net](https://lmsarena.net) | [Read: What an LMS really costs](https://lmsarena.net/articles/what-an-lms-really-costs/)
+Platforms compared: Moodle, Canvas LMS, Blackboard Learn, D2L Brightspace, Open edX, Chamilo, ILIAS, TalentLMS, Docebo, 360Learning, Absorb LMS, LearnUpon, iSpring LMS, Skilljar, LearnWorlds, Thinkific, Kajabi, Teachable, Skool, LearnDash, Tutor LMS, Frappe Learning and LearnHouse. Built and run for the LearnHouse team.
 
 ## Projects
 
