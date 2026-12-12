@@ -1,7 +1,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-night.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/header-paper.svg">
-  <img alt="Kyoka (AliKelDev). Growth Sales Engineer, GitGuardian." src="assets/header-paper.svg" width="100%">
+  <img alt="Jordan Montée (AliKelDev). Growth Sales Engineer, GitGuardian." src="assets/header-paper.svg" width="100%">
 </picture>
 
 ## Professional Experience

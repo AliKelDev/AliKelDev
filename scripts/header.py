@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # ---------------------------------------------------------------- the copy (all from README.md)
 
-NAME = "Kyoka"
+NAME = "Jordan Montée"
 ROLE = "Growth Sales Engineer, GitGuardian"
 FIELDS = "AI ENGINEERING & AGENTS / QUANTITATIVE RESEARCH"
 NOW = "CURRENTLY POKING AT: MULTI-AGENT COORDINATION"
